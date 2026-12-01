@@ -192,7 +192,7 @@ func NewDefault(ctx context.Context, options option.DialerOptions) (*DefaultDial
 		if keepInterval == 0 {
 			keepInterval = C.TCPKeepAliveInterval
 		}
-		keepCount := l.listenOptions.TCPKeepAliveCount
+		keepCount := options.TCPKeepAliveCount
 		if keepCount == 0 {
 			keepCount = C.TCPKeepAliveCount
 		}
