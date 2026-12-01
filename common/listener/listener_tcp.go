@@ -61,7 +61,7 @@ func (l *Listener) ListenTCP() (net.Listener, error) {
 			Enable:   true,
 			Idle:     keepIdle,
 			Interval: keepInterval,
-			Count: keepCount,
+			Count:    keepCount,
 		}
 	}
 	if l.listenOptions.TCPMultiPath {
