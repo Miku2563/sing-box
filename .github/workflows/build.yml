@@ -51,10 +51,23 @@ jobs:
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
         with:
           fetch-depth: 0
+          fetch-tags: true
+      - name: Fetch and diagnose Git tags
+        run: |
+          set -x
+          git fetch --force --tags origin
+          echo "========== Remote =========="
+          git remote -v
+          echo "========== Current commit =========="
+          git log -1 --oneline --decorate
+          echo "========== Available tags =========="
+          git tag --list
+          echo "========== git describe =========="
+          git describe --tags || true
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: 1.27.4
+          go-version: 1.26.10
           cache: false
       - name: Cache Go modules
         uses: actions/cache/restore@v4
@@ -145,7 +158,7 @@ jobs:
         if: ${{ ! matrix.legacy_win7 }}
         uses: actions/setup-go@v5
         with:
-          go-version: 1.27.4
+          go-version: 1.26.10
           cache: false
       - name: Cache Go modules
         uses: actions/cache/restore@v4
@@ -160,7 +173,7 @@ jobs:
         with:
           path: |
             ~/go/go_win7
-          key: go_win7_1274
+          key: go_win7_12610
       - name: Setup Go for Windows 7
         if: matrix.legacy_win7 && steps.cache-go-for-windows7.outputs.cache-hit != 'true'
         env:
@@ -490,7 +503,7 @@ jobs:
         if: ${{ ! matrix.legacy_osx }}
         uses: actions/setup-go@v5
         with:
-          go-version: 1.27.4
+          go-version: 1.26.10
           cache: false
       - name: Cache Go modules
         uses: actions/cache/restore@v4
@@ -505,7 +518,7 @@ jobs:
         with:
           path: |
             ~/go/go_osx
-          key: go_osx_1274
+          key: go_osx_12610
       - name: Setup Go for macOS 10.13
         if: matrix.legacy_osx && steps.cache-go-for-macos1013.outputs.cache-hit != 'true'
         env:
@@ -571,7 +584,7 @@ jobs:
           path: "dist"
   build_windows:
     name: Build Windows binaries
-    if: github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Binary'
+    if: github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Binary' || inputs.build == 'Windows'
     runs-on: windows-latest
     needs:
       - calculate_version
@@ -589,8 +602,12 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: 1.27.4
+          go-version: 1.26.10
           cache: false
+      - name: Patch Go for Windows ARM64
+        if: matrix.arch == 'arm64'
+        shell: bash
+        run: .github/patch_go_for_windows_arm64.sh
       - name: Cache Go modules
         uses: actions/cache@v4
         with:
@@ -692,7 +709,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: 1.27.4
+          go-version: 1.26.10
           cache: false
       - name: Cache Go modules
         uses: actions/cache@v4
@@ -756,7 +773,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: 1.27.4
+          go-version: 1.26.10
           cache: false
       - name: Cache Go modules
         uses: actions/cache/restore@v4
@@ -864,7 +881,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: 1.27.4
+          go-version: 1.26.10
           cache: false
       - name: Cache Go modules
         uses: actions/cache/restore@v4
@@ -948,7 +965,7 @@ jobs:
           LOCAL_PROPERTIES: ${{ secrets.LOCAL_PROPERTIES }}
   build_windows_client:
     name: Build Windows client (${{ matrix.desktop_arch }})
-    if: (github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Windows') && github.ref != 'refs/heads/oldstable'
+    if: (github.event_name != 'workflow_dispatch' || inputs.build == 'All') && github.ref != 'refs/heads/oldstable'
     runs-on: windows-latest
     needs:
       - calculate_version
@@ -977,8 +994,12 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: 1.27.4
+          go-version: 1.26.10
           cache: false
+      - name: Patch Go for Windows ARM64
+        if: matrix.desktop_arch == 'arm64'
+        shell: bash
+        run: .github/patch_go_for_windows_arm64.sh
       - name: Cache Go modules
         uses: actions/cache@v4
         with:
@@ -1089,7 +1110,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: 1.27.4
+          go-version: 1.26.10
           cache: false
       - name: Cache Go modules
         uses: actions/cache@v4
@@ -1263,7 +1284,7 @@ jobs:
         if: matrix.build
         uses: actions/setup-go@v5
         with:
-          go-version: 1.27.4
+          go-version: 1.26.10
           cache: false
       - name: Patch Go for iOS
         if: matrix.build && (matrix.platform == 'ios/arm64' || matrix.platform == 'tvos/arm64')
@@ -1280,8 +1301,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/Library/Caches/go-build
-          key: libbox-go-build-${{ matrix.artifact }}-1.27.4-${{ hashFiles('go.sum') }}
-          restore-keys: libbox-go-build-${{ matrix.artifact }}-1.27.4-
+          key: libbox-go-build-${{ matrix.artifact }}-1.26.10-${{ hashFiles('go.sum') }}
+          restore-keys: libbox-go-build-${{ matrix.artifact }}-1.26.10-
       - name: Set tag
         if: matrix.build
         run: git tag v${{ needs.calculate_version.outputs.version }} -f
@@ -1350,7 +1371,7 @@ jobs:
         if: matrix.if
         uses: actions/setup-go@v5
         with:
-          go-version: 1.27.4
+          go-version: 1.26.10
           cache: false
       - name: Cache Go modules
         if: matrix.if
