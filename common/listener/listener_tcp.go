@@ -52,11 +52,16 @@ func (l *Listener) ListenTCP() (net.Listener, error) {
 		keepInterval := time.Duration(l.listenOptions.TCPKeepAliveInterval)
 		if keepInterval == 0 {
 			keepInterval = C.TCPKeepAliveInterval
+        }
+			keepCount := l.listenOptions.TCPKeepAliveCount
+		if keepCount == 0 {
+			keepCount = C.TCPKeepAliveCount
 		}
 		listenConfig.KeepAliveConfig = net.KeepAliveConfig{
 			Enable:   true,
 			Idle:     keepIdle,
 			Interval: keepInterval,
+			Count: keepCount,
 		}
 	}
 	if l.listenOptions.TCPMultiPath {
